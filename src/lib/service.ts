@@ -3,7 +3,7 @@ import { auth, identity } from "./auth";
 import { db, lease, count } from "./db";
 import { get, update, approve, createTicket } from "./items";
 import { local, chat, model, enabled, Problem, safe } from "./config";
-import { ticket, type Item } from "./shared";
+import { ticket, type Member, type Item } from "./shared";
 import { embed, generate } from "./ai";
 import { ingest, remove, template } from "./documents";
 import { ask, search } from "./rag";
@@ -43,11 +43,44 @@ export async function handle(
     signal: AbortSignal.any([signal, AbortSignal.timeout(100000)]),
   };
   await count("api:" + c.id, 90, 60);
+  const role = user.demo
+    ? undefined
+    : ((await q<Member>("select role from members where id=actor()"))[0]
+        ?.role ?? "pending");
+  if (role === "pending" || role === "blocked") {
+    if (op === "load")
+      return { role, email: user.email, demo: false, items: [] };
+    throw new Problem("Employee access required.", 403);
+  }
+  if (op === "allow" || op === "block") {
+    if (role !== "admin" || !id)
+      throw new Problem("Administrator access required.", 403);
+    const rows = await q(
+      "update members set role=$1 where id=$2 and role<>'admin' returning id",
+      [op === "allow" ? "employee" : "blocked", id],
+    );
+    if (!rows.length) throw new Problem("Account unavailable.");
+    return {};
+  }
+  if (op === "publish" || op === "unpublish") {
+    if (role !== "admin" || !id)
+      throw new Problem("Administrator access required.", 403);
+    const rows = await q(
+      "update items set data=data||jsonb_build_object('published',$1::boolean) where id=$2 and owner=actor() and kind='document' and ($1=false or state='Indexed') returning id",
+      [op === "publish", id],
+    );
+    if (!rows.length) throw new Problem("Document unavailable.");
+    return {};
+  }
+  if (role === "employee" && ["delete", "ingest"].includes(op))
+    throw new Problem("Only administrators can manage documents.", 403);
   if (op === "load") {
     const items = await q<Item>(
       "select id,title,kind,state,data,created,updated from items order by updated desc limit 250",
     );
     for (const item of items) {
+      if (role === "employee" && item.kind === "document")
+        delete item.data.path;
       if (item.kind === "document" && item.data.model !== model)
         item.state = "Reindex required";
       if (
@@ -58,6 +91,13 @@ export async function handle(
         item.state = "Expired";
     }
     return {
+      role,
+      members:
+        role === "admin"
+          ? await q<Member>(
+              "select id,email,role from members where role<>'admin' order by (role='pending') desc,email",
+            )
+          : undefined,
       items,
       email: user.email,
       demo: user.demo,

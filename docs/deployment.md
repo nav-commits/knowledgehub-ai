@@ -27,3 +27,14 @@ Run npm run seed and verify six Indexed results or existing rows. This consumes 
 5. For a hosted browser run export APP_URL and disposable TEST_EMAIL and TEST_PASSWORD securely before npm run test:e2e. Use a dedicated synthetic account. Set SECOND_EMAIL and SECOND_PASSWORD as well in .env.local for npm run test:storage. Delete test documents in the library before removing those accounts. Never run against unrelated records.
 
 References include [Supabase SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client), [Storage policies](https://supabase.com/docs/guides/storage/security/access-control), [connection pooling](https://supabase.com/docs/guides/database/connecting-to-postgres) and [Vercel limits](https://vercel.com/docs/functions/limitations).
+
+
+### Company account setup
+
+Before deploying the team version, run `supabase/migrations/003_team.sql` once after migrations 001 and 002. Confirm your administrator email. Copy the intended user's UID from Authentication → Users and replace the placeholder below in SQL Editor. Verify that exactly one row comes back. Never commit the populated query.
+
+```sql
+update hub.members set role='admin' where id='YOUR_USER_UID' returning email,role;
+```
+
+Keep email confirmation enabled. Additional confirmed accounts start pending. For testing, use separate addresses or create confirmed users in Supabase Authentication. Approve them in Settings → Employee access. Check that a shared document appears for approved employees and a private one stays hidden. Disable the test user and refresh their workspace to check access.

@@ -42,6 +42,12 @@ export default function Login() {
       >
         <Brand />
         <h1>{signup ? "Create account" : "Sign in"}</h1>
+        {signup && (
+          <p>
+            Confirm your email, then wait for your administrator to approve
+            access.
+          </p>
+        )}
         <label>
           Email
           <input

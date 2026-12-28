@@ -54,6 +54,7 @@ export type Turn = {
   generationMs: number;
 };
 export type Data = {
+  published?: boolean;
   hash?: string;
   path?: string;
   sample?: number;
@@ -78,7 +79,14 @@ export type Item = {
   updated: string;
   created: string;
 };
+export type Member = {
+  id: string;
+  email: string;
+  role: "admin" | "pending" | "blocked" | "employee";
+};
 export type Snapshot = {
+  role?: Member["role"];
+  members?: Member[];
   items: Item[];
   demo: boolean;
   email: string;

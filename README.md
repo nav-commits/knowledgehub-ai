@@ -33,7 +33,9 @@ Choose **Try Live Demo**. No account is required. Use fictional information only
 
 The **two-hour demo** gives each visitor a separate workspace with six searchable documents covering the employee handbook, vacation, remote work, security, onboarding and IT support. Visitors can also add a sample travel policy. Going to the homepage keeps the session active. Choose **Return to Workspace** to continue or **Exit demo** to end it.
 
-A **registered account** starts with an empty personal library. Users can add samples or upload PDF, TXT and Markdown files. Documents and conversations belong to that account. Shared company libraries, HR administrator roles and automatic assignment to support staff are outside the current scope.
+**Northstar Studio** has one administrator and multiple employee accounts. After confirming their email, new users wait for approval. The administrator opens **Settings → Employee access** to approve, decline, disable or restore access.
+
+In **Documents**, the administrator can upload a PDF, TXT or Markdown file or add a sample. Choose **Share with employees** to make it readable and searchable by approved employees. **Stop sharing** prevents future searches and reads. Previously saved answers may still contain excerpts. Conversations and tickets stay personal.
 
 ## How it works
 
@@ -104,9 +106,10 @@ The [sample documents](src/lib/shared.ts) are defined in the repository. The see
 | `sessions` | Temporary demo identities and expiration times                                                                          |
 | `usage`    | Request counts that help prevent one visitor from exhausting the available quota                                        |
 | `leases`   | Short-lived records that limit how many expensive operations run at once                                                |
+| `members` | Confirmed accounts and their access to the company workspace |
 | `uploads`  | Temporary permissions for specific upload paths                                                                         |
 
-For a registered user’s upload, the server validates the file and extracts readable text. The original file goes into the private **hub-originals** storage bucket. The app saves the document record in `items` and its searchable passages in `chunks`. Supabase Auth manages registered identities separately.
+For an administrator’s upload, the server validates the file and extracts readable text. The original file goes into the private **hub-originals** storage bucket. The app saves the document record in `items` and its searchable passages in `chunks`. Supabase Auth manages registered identities separately.
 
 ## Limits and privacy
 
@@ -131,7 +134,7 @@ Open [http://localhost:3000](http://localhost:3000) and choose **Try Live Demo**
 ### Connect Supabase and Gemini
 
 1. For a fresh setup, copy [.env.example](.env.example) to `.env.local`. Keep credentials private and preserve any existing configuration.
-2. Follow the [deployment guide](docs/deployment.md) to apply both migrations, set the restricted database role, configure email sign-in and private storage, and add the Gemini key.
+2. Follow the [deployment guide](docs/deployment.md) to apply all three migrations, set the restricted database role, configure email sign-in and private storage, and add the Gemini key.
 3. Run `npm run seed` to index the synthetic policies in the hosted database. Start a new demo session to see them.
 4. With the app running, use `npm run smoke` to check live embeddings, a cited answer and the directory tools.
 

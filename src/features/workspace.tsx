@@ -1,5 +1,5 @@
 "use client";
-import { Profile } from "@/components/account";
+import { Profile, SignOut } from "@/components/account";
 import { useState, useEffect } from "react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
@@ -179,6 +179,27 @@ export default function Workspace() {
         )}
       </div>
     );
+  if (data.role === "pending" || data.role === "blocked")
+    return (
+      <main className="login">
+        <section className="panel stack">
+          <Brand />
+          <h1>
+            {data.role === "pending"
+              ? "Waiting for approval"
+              : "Access disabled"}
+          </h1>
+          <p>{data.email}</p>
+          <p>
+            {data.role === "pending"
+              ? "Your administrator needs to approve your account before you can use the company workspace."
+              : "Contact your administrator to restore access."}
+          </p>
+          <Button onClick={() => location.reload()}>Check access</Button>
+          <SignOut demo={false} />
+        </section>
+      </main>
+    );
   return (
     <Hub.Provider value={{ ...data, busy, go, run, act }}>
       <div className={"shell " + (dark ? "dark" : "")}>
@@ -278,7 +299,65 @@ export default function Workspace() {
                     View recent activity
                   </Button>
                   <small>Free AI features have daily limits.</small>
-                  <p>{data.demo ? "Demo account" : "Personal account"}</p>
+                  <p>
+                    {data.demo
+                      ? "Demo account"
+                      : data.role === "admin"
+                        ? "Administrator"
+                        : "Employee"}
+                  </p>
+                  {data.role === "admin" && (
+                    <section className="stack">
+                      <h2>Employee access</h2>
+                      <p>
+                        Ask employees to create an account and confirm their
+                        email. Approve only people you recognize.
+                      </p>
+                      <Button
+                        disabled={busy}
+                        variant="outline"
+                        onClick={() => void run(async () => {})}
+                      >
+                        Refresh requests
+                      </Button>
+                      {!data.members?.length && <p>No requests yet.</p>}
+                      {data.members?.map((m) => (
+                        <div className="panel stack" key={m.id}>
+                          <strong className="break-all">{m.email}</strong>
+                          <p>
+                            {m.role === "pending"
+                              ? "Waiting for approval"
+                              : m.role === "employee"
+                                ? "Active"
+                                : "Access disabled"}
+                          </p>
+                          <div className="row">
+                            {m.role !== "employee" && (
+                              <Button
+                                disabled={busy}
+                                onClick={() => act("allow", { id: m.id })}
+                              >
+                                {m.role === "blocked"
+                                  ? "Restore access"
+                                  : "Approve"}
+                              </Button>
+                            )}
+                            {m.role !== "blocked" && (
+                              <Button
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => act("block", { id: m.id })}
+                              >
+                                {m.role === "employee"
+                                  ? "Disable access"
+                                  : "Decline"}
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </section>
+                  )}
                   <Button onClick={flip}>
                     Use {dark ? "light" : "dark"} theme
                   </Button>

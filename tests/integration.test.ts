@@ -75,3 +75,50 @@ test("MCP SDK HTTP discovery and execution", async () => {
     vi.unstubAllGlobals();
   }
 });
+
+test("confirmed team members require approval and can only read shared material", async () => {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const { vector } = await import("@electric-sql/pglite-pgvector");
+  const { readFile } = await import("node:fs/promises");
+  const p = new PGlite({ extensions: { vector } });
+  try {
+    for (const file of ["001_hub", "003_team"]) {
+      if (file === "003_team")
+        await p.exec(
+          "create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz); insert into auth.users values('" +
+            a +
+            "','owner@example.org',now())",
+        );
+      await p.exec(
+        await readFile("supabase/migrations/" + file + ".sql", "utf8"),
+      );
+    }
+    await p.exec(`update hub.members set role='admin' where id='${a}';
+ insert into auth.users values('${b}','staff@example.org',null);
+ update auth.users set email_confirmed_at=now() where id='${b}';
+ set role hub_runtime; set search_path=hub,extensions,public; set hub.actor='${a}';
+ insert into items(kind,title,state,data) values ('document','Policy','Indexed','{"published":true}'),('document','Draft','Indexed','{}'),('chat','private','Open','{}');
+ insert into chunks(doc,seq,page,body,model,embedding) select id,0,1,title,'test',array_fill(1::real,array[768])::vector from items where kind='document';`);
+    const visible = async () =>
+      (await p.query("select body from chunks join items on doc=id")).rows;
+    await p.exec(`set hub.actor='${b}'`);
+    expect(await visible()).toEqual([]);
+    expect(
+      (await p.query("update members set role='admin' returning id")).rows,
+    ).toEqual([]);
+    await p.exec(
+      `set hub.actor='${a}';update members set role='employee' where id='${b}';set hub.actor='${b}'`,
+    );
+    expect(await visible()).toEqual([{ body: "Policy" }]);
+    expect((await p.query("select title from items")).rows).toEqual([
+      { title: "Policy" },
+    ]);
+    expect((await p.query("delete from items returning id")).rows).toEqual([]);
+    await p.exec(
+      `set hub.actor='${a}';update members set role='blocked' where id='${b}';set hub.actor='${b}'`,
+    );
+    expect(await visible()).toEqual([]);
+  } finally {
+    await p.close();
+  }
+}, 60000);

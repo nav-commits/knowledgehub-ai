@@ -42,7 +42,8 @@ export async function identity(): Promise<User> {
     const {
       data: { user },
     } = await (await supabase()).auth.getUser();
-    if (user) return { id: user.id, email: user.email || "", demo: false };
+    if (user?.email_confirmed_at)
+      return { id: user.id, email: user.email || "", demo: false };
   }
   throw new Problem("Session ended. Sign in again.", 401);
 }

@@ -41,7 +41,7 @@ function DocumentRow({
   item: Item;
   index: (id: string) => void;
 }) {
-  const { act, run, busy } = useHub();
+  const { act, run, busy, role } = useHub();
   const [preview, set] = useState<{
     parts: { page: number; body: string }[];
     source?: number;
@@ -54,13 +54,25 @@ function DocumentRow({
       <p>Added {new Date(r.created).toLocaleDateString()}</p>
       <p>{r.data.error}</p>
       <div className="row">
-        <Button disabled={busy} onClick={() => index(r.id)}>
-          {r.state === "Indexed"
-            ? "Refresh"
-            : r.state === "Failed"
-              ? "Retry"
-              : "Prepare for search"}
-        </Button>
+        {role !== "employee" && (
+          <Button disabled={busy} onClick={() => index(r.id)}>
+            {r.state === "Indexed"
+              ? "Refresh"
+              : r.state === "Failed"
+                ? "Retry"
+                : "Prepare for search"}
+          </Button>
+        )}
+        {role === "admin" && (r.state === "Indexed" || r.data.published) && (
+          <Button
+            disabled={busy}
+            onClick={() =>
+              act(r.data.published ? "unpublish" : "publish", { id: r.id })
+            }
+          >
+            {r.data.published ? "Stop sharing" : "Share with employees"}
+          </Button>
+        )}
         <Button
           variant="outline"
           onClick={() =>
@@ -69,15 +81,17 @@ function DocumentRow({
         >
           Read document
         </Button>
-        <Button
-          variant="ghost"
-          onClick={() =>
-            confirm("Delete this document from your library?") &&
-            act("delete", { id: r.id })
-          }
-        >
-          Delete
-        </Button>
+        {role !== "employee" && (
+          <Button
+            variant="ghost"
+            onClick={() =>
+              confirm("Delete this document from your library?") &&
+              act("delete", { id: r.id })
+            }
+          >
+            Delete
+          </Button>
+        )}
       </div>
       {preview && (
         <>
@@ -98,7 +112,7 @@ function DocumentRow({
   );
 }
 export function Documents() {
-  const { demo, items, run, busy, go } = useHub();
+  const { role, demo, items, run, busy, go } = useHub();
   const { rows, controls } = useFilter("document");
   function ingest(fields: object, file?: File) {
     void run(async () => {
@@ -110,44 +124,48 @@ export function Documents() {
   return (
     <div className="stack">
       <Button onClick={() => go(3)}>Search inside documents</Button>
-      <section
-        className="panel stack"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          if (!demo) ingest({}, e.dataTransfer.files[0]);
-        }}
-      >
-        {!demo && (
-          <label>
-            Drop or choose PDF, TXT or MD · 1 MiB · 20 pages
-            <input
-              type="file"
-              disabled={busy}
-              accept=".pdf,.txt,.md"
-              onChange={(e) => ingest({}, e.target.files?.[0])}
-            />
-          </label>
-        )}
-        <p>
-          {demo ? "Only supplied samples are allowed. " : ""}Searchable
-          documents are available to your assistant.
-        </p>
-        <div className="row">
-          {samples.map(([name], i) =>
-            items.some((r) => r.data.sample === i) ? null : (
-              <Button
-                size="sm"
+      {role === "employee" ? (
+        <p>Documents shared by your administrator</p>
+      ) : (
+        <section
+          className="panel stack"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (!demo) ingest({}, e.dataTransfer.files[0]);
+          }}
+        >
+          {!demo && (
+            <label>
+              Drop or choose PDF, TXT or MD · 1 MiB · 20 pages
+              <input
+                type="file"
                 disabled={busy}
-                key={name}
-                onClick={() => ingest({ sample: i })}
-              >
-                Add {name}
-              </Button>
-            ),
+                accept=".pdf,.txt,.md"
+                onChange={(e) => ingest({}, e.target.files?.[0])}
+              />
+            </label>
           )}
-        </div>
-      </section>
+          <p>
+            {demo ? "Only supplied samples are allowed. " : ""}Searchable
+            documents are available to your assistant.
+          </p>
+          <div className="row">
+            {samples.map(([name], i) =>
+              items.some((r) => r.data.sample === i) ? null : (
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  key={name}
+                  onClick={() => ingest({ sample: i })}
+                >
+                  Add {name}
+                </Button>
+              ),
+            )}
+          </div>
+        </section>
+      )}
       {controls}
       {!rows.length && <p>No matching documents.</p>}
       {rows.map((r) => (
