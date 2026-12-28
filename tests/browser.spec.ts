@@ -94,6 +94,7 @@ test("hosted login, upload, indexing, retrieval, citations and agent", async ({
   await page.getByText("Show next steps").click();
   await page.getByText("Approve & create ticket").first().click();
   await expect(page.getByText(/Created ticket/).first()).toBeVisible();
+  await page.getByLabel("Profile menu").click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/");
   await page.goto("/workspace");

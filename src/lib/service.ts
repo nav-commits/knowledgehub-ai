@@ -27,6 +27,15 @@ export async function handle(
     throw new Problem("Conflicting document sources.");
   if (["demo", "login", "register", "logout"].includes(op))
     return auth(op, raw, ip);
+  if (op === "session") {
+    try {
+      const user = await identity();
+      return { session: user.demo ? "demo" : "member" };
+    } catch (e) {
+      if (e instanceof Problem && e.status === 401) return { session: "guest" };
+      throw e;
+    }
+  }
   const user = await identity(),
     q = db(user.id);
   const c = {

@@ -54,10 +54,22 @@ export async function auth(op: string, input: unknown, ip: string) {
       await db("")("update sessions set expires=now() where digest=$1", [
         hash(token),
       ]);
-    if (!jar.has("kh-demo") && !local)
-      await (await supabase()).auth.signOut({ scope: "local" });
+    if (!token && !local) {
+      const { error } = await (
+        await supabase()
+      ).auth.signOut({ scope: "local" });
+      if (error) throw new Problem("Sign out failed. Please retry.", 503);
+    }
     jar.delete("kh-demo");
     return {};
+  }
+  if (op === "demo" && jar.has("kh-demo")) {
+    try {
+      await identity();
+      return {};
+    } catch (e) {
+      if (!(e instanceof Problem && e.status === 401)) throw e;
+    }
   }
   // A busy public demo must never consume the allowance for password sign-in.
   await count("ip:" + op + ":" + hash(ip), 12, 3600);

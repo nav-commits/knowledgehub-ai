@@ -534,3 +534,78 @@ progress {
     padding-inline: 6px;
   }
 }
+details.profile {
+  position: relative;
+  margin: 0;
+  font-size: 14px;
+}
+.profile summary,
+.profilePanel > a,
+.profilePanel > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.profile summary::-webkit-details-marker {
+  display: none;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--hover);
+  color: var(--blue);
+  font-weight: 650;
+}
+.profile .profilePanel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  margin: 0;
+  z-index: 30;
+  width: min(255px, 90vw);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 10px 35px #07153420;
+  overflow-wrap: anywhere;
+}
+.profilePanel small {
+  margin: 2px 0 10px;
+}
+.profilePanel > a,
+.profilePanel > button {
+  width: 100%;
+  padding: 10px 4px;
+  border-radius: 6px;
+}
+.profilePanel > a:hover,
+.profilePanel > button:hover {
+  background: var(--hover);
+}
+.profilePanel > div {
+  margin-top: 8px;
+}
+.profilePanel > div button {
+  width: 100%;
+}
+@media (max-width: 520px) {
+  .shell header.row {
+    gap: 7px;
+  }
+  .shell header h1 {
+    font-size: 17px;
+  }
+  .shell .profile summary > svg {
+    display: none;
+  }
+  .home nav {
+    gap: 0;
+  }
+  .home nav button {
+    padding-inline: 10px;
+  }
+}

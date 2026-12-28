@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { Profile } from "@/components/account";
 import { useState, useEffect } from "react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,6 @@ import {
   ContactRound,
   Settings,
   Menu,
-  LogOut,
   Moon,
   Sun,
   ArrowUpRight,
@@ -120,8 +119,6 @@ function Dashboard() {
   );
 }
 export default function Workspace() {
-  const router = useRouter();
-
   const [page, go] = useState(1),
     [data, set] = useState<Snapshot>(),
     [busy, wait] = useState(false),
@@ -207,16 +204,6 @@ export default function Workspace() {
               </button>
             );
           })}
-          <button
-            className="mt-auto"
-            onClick={async () => {
-              await request("logout");
-              router.push("/");
-            }}
-          >
-            <LogOut />
-            {data.demo ? "Exit demo" : "Sign out"}
-          </button>
         </aside>
         <main>
           <header className="row">
@@ -235,6 +222,15 @@ export default function Workspace() {
             >
               {dark ? <Sun /> : <Moon />}
             </button>
+            <Profile
+              demo={data.demo}
+              email={data.email}
+              onSettings={() => {
+                toggle(false);
+                note("");
+                go(sections.indexOf("Settings"));
+              }}
+            />
           </header>
           <div className="content stack">
             {data.demo && (
