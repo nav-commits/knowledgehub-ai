@@ -1,8 +1,29 @@
 import { z } from "zod";
 const e = process.env;
-export const origin = z.url().parse(e.APP_URL || "http://localhost:3000");
-if (process.env.VERCEL && process.env.APP_URL && !origin.startsWith("https://"))
-  throw new Error("HTTPS required");
+// Never derive the MCP destination or auth redirects from a request Host header.
+export function resolveOrigin(env: Record<string, string | undefined>) {
+  const configured = env.APP_URL?.trim();
+  if (!env.VERCEL) return new URL(configured || "http://localhost:3000").origin;
+  const preview = env.VERCEL_ENV === "preview";
+  const assigned = preview
+    ? env.VERCEL_URL
+    : env.VERCEL_PROJECT_PRODUCTION_URL || env.VERCEL_URL;
+  const explicit = URL.parse(configured || "");
+  const url =
+    (!preview || !assigned) &&
+    explicit?.protocol === "https:" &&
+    !["localhost", "127.0.0.1", "[::1]"].includes(explicit.hostname)
+      ? explicit
+      : assigned
+        ? new URL("https://" + assigned)
+        : null;
+  if (!url || url.protocol !== "https:" || url.username || url.password)
+    throw new Error(
+      "Set APP_URL to the HTTPS production domain or enable Vercel system environment variables.",
+    );
+  return url.origin;
+}
+export const origin = resolveOrigin(e);
 export const local =
   !e.DATABASE_URL &&
   !e.VERCEL &&

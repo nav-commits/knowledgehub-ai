@@ -51,10 +51,7 @@ function DocumentRow({
       <summary>
         {r.title} · {displayState(r.state)}
       </summary>
-      <p>
-        Added
-        {new Date(r.created).toLocaleDateString()}
-      </p>
+      <p>Added {new Date(r.created).toLocaleDateString()}</p>
       <p>{r.data.error}</p>
       <div className="row">
         <Button disabled={busy} onClick={() => index(r.id)}>

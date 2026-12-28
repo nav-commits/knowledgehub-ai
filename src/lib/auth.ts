@@ -59,7 +59,8 @@ export async function auth(op: string, input: unknown, ip: string) {
     jar.delete("kh-demo");
     return {};
   }
-  await count("ip:" + hash(ip), 12, 3600);
+  // A busy public demo must never consume the allowance for password sign-in.
+  await count("ip:" + op + ":" + hash(ip), 12, 3600);
   if (op === "demo") {
     await count("demos", 100);
     const token = randomBytes(32).toString("hex");
