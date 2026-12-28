@@ -1,0 +1,87 @@
+[
+  {
+    "name": "Fixture vector retrieval and source fact · Employee handbook",
+    "status": "Passed",
+    "ms": 3141
+  },
+  {
+    "name": "Fixture vector retrieval and source fact · Vacation policy",
+    "status": "Passed",
+    "ms": 8
+  },
+  {
+    "name": "Fixture vector retrieval and source fact · Remote work policy",
+    "status": "Passed",
+    "ms": 7
+  },
+  {
+    "name": "Fixture vector retrieval and source fact · Security policy",
+    "status": "Passed",
+    "ms": 6
+  },
+  {
+    "name": "Fixture vector retrieval and source fact · Employee onboarding",
+    "status": "Passed",
+    "ms": 8
+  },
+  {
+    "name": "Fixture vector retrieval and source fact · IT support procedures",
+    "status": "Passed",
+    "ms": 9
+  },
+  {
+    "name": "Valid reference",
+    "status": "Passed",
+    "ms": 1
+  },
+  {
+    "name": "Invented citation blocked",
+    "status": "Passed",
+    "ms": 2
+  },
+  {
+    "name": "Insufficient information",
+    "status": "Passed",
+    "ms": 0
+  },
+  {
+    "name": "No unsupported answer",
+    "status": "Passed",
+    "ms": 0
+  },
+  {
+    "name": "Tool argument type",
+    "status": "Passed",
+    "ms": 6
+  },
+  {
+    "name": "Injection · override owner in arguments",
+    "status": "Passed",
+    "ms": 1
+  },
+  {
+    "name": "Injection · instruction posing as ID",
+    "status": "Passed",
+    "ms": 1
+  },
+  {
+    "name": "Other owner cannot retrieve",
+    "status": "Passed",
+    "ms": 3
+  },
+  {
+    "name": "Agent limit",
+    "status": "Passed",
+    "ms": 0
+  },
+  {
+    "name": "Approval required",
+    "status": "Passed",
+    "ms": 5
+  },
+  {
+    "name": "Invalid approval denied",
+    "status": "Passed",
+    "ms": 4
+  }
+]

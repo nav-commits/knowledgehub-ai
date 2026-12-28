@@ -1,0 +1,81 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { useState, useEffect } from "react";
+import { Brand } from "@/components/brand";
+import { Button } from "@/components/ui/button";
+import { request } from "@/lib/client";
+export default function Login() {
+  const router = useRouter();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<{ email: string; password: string }>();
+  const [signup, toggle] = useState(false),
+    [note, set] = useState("");
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("confirmation"))
+      queueMicrotask(() =>
+        set(
+          "That confirmation link expired or is invalid. Request a new link or try signing in.",
+        ),
+      );
+  }, []);
+  return (
+    <main className="login">
+      <form
+        className="panel stack"
+        onSubmit={handleSubmit(async (values) => {
+          try {
+            const r = await request<{ confirm: boolean }>(
+              signup ? "register" : "login",
+              values,
+            );
+            if (r.confirm) set("Check your inbox to confirm your email.");
+            else router.push("/workspace");
+          } catch (e) {
+            set((e as Error).message);
+          }
+        })}
+      >
+        <Brand />
+        <h1>{signup ? "Create account" : "Sign in"}</h1>
+        <label>
+          Email
+          <input
+            type="email"
+            autoComplete="email"
+            required
+            {...register("email")}
+          />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            autoComplete={signup ? "new-password" : "current-password"}
+            required
+            minLength={8}
+            {...register("password")}
+          />
+        </label>
+        <Button disabled={isSubmitting}>
+          {isSubmitting ? "Please wait…" : signup ? "Register" : "Sign in"}
+        </Button>
+        <p role="status">{note}</p>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            set("");
+            toggle(!signup);
+          }}
+        >
+          {signup ? "Already registered? Sign in" : "Create an account"}
+        </Button>
+      </form>
+    </main>
+  );
+}

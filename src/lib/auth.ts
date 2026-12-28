@@ -1,0 +1,99 @@
+import { cookies } from "next/headers";
+import { createServerClient } from "@supabase/ssr";
+import { createHash, randomBytes } from "node:crypto";
+import { z } from "zod";
+import { db, count } from "./db";
+import { Problem, origin, local } from "./config";
+export const hash = (s: string | Uint8Array) =>
+  createHash("sha256").update(s).digest("hex");
+export async function supabase() {
+  const jar = await cookies();
+  if (local)
+    throw new Problem("Configure hosted Supabase to use email sign-in.");
+  return createServerClient(
+    z.url().parse(process.env.NEXT_PUBLIC_SUPABASE_URL),
+    z.string().min(10).parse(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
+    {
+      cookies: {
+        getAll: () => jar.getAll(),
+        setAll: (list) => {
+          for (const { name, value, options } of list)
+            jar.set(name, value, {
+              ...options,
+              httpOnly: true,
+              secure: origin.startsWith("https"),
+              sameSite: "lax",
+            });
+        },
+      },
+    },
+  );
+}
+export type User = { id: string; email: string; demo: boolean };
+export async function identity(): Promise<User> {
+  const token = (await cookies()).get("kh-demo")?.value;
+  if (token) {
+    const [session] = await db("")<{ id: string }>(
+      "select id from sessions where digest=$1 and expires>now()",
+      [hash(token)],
+    );
+    if (session) return { ...session, email: "Demo visitor", demo: true };
+  } else if (!local) {
+    const {
+      data: { user },
+    } = await (await supabase()).auth.getUser();
+    if (user) return { id: user.id, email: user.email || "", demo: false };
+  }
+  throw new Problem("Session ended. Sign in again.", 401);
+}
+export async function auth(op: string, input: unknown, ip: string) {
+  const jar = await cookies();
+  if (op === "logout") {
+    const token = jar.get("kh-demo")?.value;
+    if (token)
+      await db("")("update sessions set expires=now() where digest=$1", [
+        hash(token),
+      ]);
+    if (!jar.has("kh-demo") && !local)
+      await (await supabase()).auth.signOut({ scope: "local" });
+    jar.delete("kh-demo");
+    return {};
+  }
+  await count("ip:" + hash(ip), 12, 3600);
+  if (op === "demo") {
+    await count("demos", 100);
+    const token = randomBytes(32).toString("hex");
+    await db("")("select cleanup()");
+    const [session] = await db("")<{ id: string }>(
+      "insert into sessions(digest) values($1) returning id",
+      [hash(token)],
+    );
+    await (await import("./documents")).seed(session.id);
+    jar.set("kh-demo", token, {
+      httpOnly: true,
+      secure: origin.startsWith("https"),
+      sameSite: "lax",
+      maxAge: 7200,
+      path: "/",
+    });
+    return {};
+  }
+  const creds = z
+    .object({ email: z.email().max(254), password: z.string().min(8).max(128) })
+    .parse(input);
+  const client = await supabase();
+  if (op === "register") await count("registrations", 25);
+  const { data, error } =
+    op === "register"
+      ? await client.auth.signUp({
+          ...creds,
+          options: { emailRedirectTo: origin + "/auth/confirm" },
+        })
+      : await client.auth.signInWithPassword(creds);
+  if (error)
+    throw new Problem(
+      "Authentication failed. Check your details and email confirmation.",
+    );
+  jar.delete("kh-demo");
+  return { confirm: !data.session };
+}

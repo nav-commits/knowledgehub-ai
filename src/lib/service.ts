@@ -1,0 +1,146 @@
+import { z } from "zod";
+import { auth, identity } from "./auth";
+import { db, lease, count } from "./db";
+import { get, update, approve, createTicket } from "./items";
+import { local, chat, model, enabled, Problem, safe } from "./config";
+import { ticket, type Item } from "./shared";
+import { embed, generate } from "./ai";
+import { ingest, remove, template } from "./documents";
+import { ask, search } from "./rag";
+import { workflow } from "./agent";
+import { explore } from "./mcp";
+const input = z.object({
+  op: z.string().max(30),
+  id: z.uuid().optional(),
+  text: z.string().trim().min(1).max(900).optional(),
+  sample: z.number().int().min(0).max(6).optional(),
+  ticket: ticket.optional(),
+});
+export async function handle(
+  raw: unknown,
+  ip: string,
+  signal: AbortSignal,
+  file?: File,
+) {
+  const { op, id, text, sample, ticket } = input.parse(raw);
+  if (op === "ingest" && id && (file || sample !== undefined))
+    throw new Problem("Conflicting document sources.");
+  if (["demo", "login", "register", "logout"].includes(op))
+    return auth(op, raw, ip);
+  const user = await identity(),
+    q = db(user.id);
+  const c = {
+    ...user,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(100000)]),
+  };
+  await count("api:" + c.id, 90, 60);
+  if (op === "load") {
+    const items = await q<Item>(
+      "select id,title,kind,state,data,created,updated from items order by updated desc limit 250",
+    );
+    for (const item of items) {
+      if (item.kind === "document" && item.data.model !== model)
+        item.state = "Reindex required";
+      if (
+        item.data.expires &&
+        item.data.expires < Date.now() &&
+        item.state === "Pending"
+      )
+        item.state = "Expired";
+    }
+    return {
+      items,
+      email: user.email,
+      demo: user.demo,
+      local,
+      enabled,
+      chat,
+      model,
+    };
+  }
+  if (op === "results")
+    return db(template)(
+      "select created,data->'result' as result from items where kind='evaluation' order by created desc limit 3",
+    );
+  if (op === "mcp") {
+    await count("mcp:" + c.id, 20, 3600);
+    return explore(text);
+  }
+  if (op === "chunks" && id) {
+    const item = await get(c.id, id, "document");
+    const parts = await q(
+      "select seq,body,page,model from chunks where doc=$1 order by seq",
+      [id],
+    );
+    return { parts, source: item.data.sample };
+  }
+  if (op === "approve" && id) return approve(c.id, id, c.demo);
+  if (op === "ticket" && ticket) return createTicket(q, ticket, c.demo);
+  if (op === "status" && id) {
+    const t = await get(c.id, id, "ticket");
+    const state = z.enum(["Open", "In progress", "Resolved"]).parse(text);
+    return update(q, id, state, {
+      history: [
+        ...(t.data.history || []),
+        state + " " + new Date().toISOString(),
+      ],
+    });
+  }
+  const release = await lease(c.id);
+  if (op === "ask" && text) {
+    return new Response(
+      new ReadableStream({
+        async start(controller) {
+          const emit = (data: unknown) =>
+            controller.enqueue(
+              new TextEncoder().encode(JSON.stringify(data) + "\n"),
+            );
+          try {
+            const result = await ask(c, text, id, (delta) => emit({ delta }));
+            emit({ id: result.id });
+          } catch (e) {
+            emit({ error: safe(e) });
+          } finally {
+            await release();
+            controller.close();
+          }
+        },
+      }),
+      {
+        headers: {
+          "Content-Type": "application/x-ndjson",
+          "Cache-Control": "no-store",
+        },
+      },
+    );
+  }
+  try {
+    if (op === "ingest") return await ingest(c, id, sample, file);
+    if (op === "delete" && id) {
+      await remove(c, id);
+      return {};
+    }
+    if (text) {
+      if (op === "embed") {
+        const v = await embed(c, text);
+        return { model, dimensions: v.length, preview: v.slice(0, 10) };
+      }
+      if (op === "search") return await search(c, text);
+      if (op === "play") {
+        const start = Date.now(),
+          r = await generate(c, text);
+        return {
+          model,
+          answer: r.text,
+          ms: Date.now() - start,
+          usage: r.usageMetadata,
+        };
+      }
+      if (op === "review" || op === "tool" || op === "prepare")
+        return await workflow(c, text, op);
+    }
+    throw new Problem("Invalid operation.");
+  } finally {
+    await release();
+  }
+}
