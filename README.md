@@ -57,3 +57,4 @@ This is a small personal demo. Use only synthetic inputs. Free service limits, r
 ## Engineering notes
 
 [Architecture](docs/architecture.md) · [AI concepts](docs/ai-concepts.md) · [Embeddings](docs/embeddings.md) · [RAG walkthrough](docs/rag.md) · [Tool calling](docs/tool-calling.md) · [Agents](docs/agents.md) · [MCP](docs/mcp.md) · [Database](docs/database.md) · [Interview guide and résumé](docs/interview-guide.md) · [Five-minute demo](docs/demo-script.md)
+# knowledgehub-ai
