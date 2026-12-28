@@ -57,3 +57,37 @@ test("Vercel uses the production domain even with a copied local APP_URL", () =>
     resolveOrigin({ VERCEL: "1", APP_URL: "http://localhost:3000" }),
   ).toThrow(/HTTPS/);
 });
+
+import { checkPrivacy } from "../src/lib/privacy";
+import { embed, generate } from "../src/lib/ai";
+import { samples } from "../src/lib/shared";
+test("rejects likely secrets without echoing the value", () => {
+  for (const input of [
+    "Password: example-test",
+    "my password is made-up",
+    "4111 1111 1111 1111",
+    "123-45-6789",
+    "123 456 789",
+    "staff@example.org",
+    "(555) 555-0100",
+    "employee ID: 12345",
+    "api_key=sample",
+  ]) {
+    expect(() => checkPrivacy(input)).toThrow(/Possible/);
+  }
+  for (const [, body] of samples)
+    expect(() => checkPrivacy(body)).not.toThrow();
+  expect(() => checkPrivacy("How can I reset my password?")).not.toThrow();
+});
+test("provider boundary checks prompts and embeddings before client setup", async () => {
+  const c = {
+    demo: true,
+    email: "",
+    id: crypto.randomUUID(),
+    signal: AbortSignal.timeout(1000),
+  };
+  await expect(embed(c, "staff@example.org")).rejects.toThrow(/email address/);
+  await expect(
+    generate(c, JSON.stringify({ history: ["password: example-test"] })),
+  ).rejects.toThrow(/password/);
+});

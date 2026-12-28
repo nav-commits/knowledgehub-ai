@@ -114,6 +114,12 @@ function DocumentRow({
 export function Documents() {
   const { role, demo, items, run, busy, go } = useHub();
   const { rows, controls } = useFilter("document");
+  const [pending, setPending] = useState<File>();
+  const [confirmed, confirmFile] = useState(false);
+  function choose(file?: File) {
+    confirmFile(false);
+    setPending(file);
+  }
   function ingest(fields: object, file?: File) {
     void run(async () => {
       let doc = await request<Item>("ingest", fields, file);
@@ -132,19 +138,67 @@ export function Documents() {
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
-            if (!demo) ingest({}, e.dataTransfer.files[0]);
+            if (role === "admin" && !busy) choose(e.dataTransfer.files[0]);
           }}
         >
-          {!demo && (
-            <label>
-              Drop or choose PDF, TXT or MD · 1 MiB · 20 pages
-              <input
-                type="file"
-                disabled={busy}
-                accept=".pdf,.txt,.md"
-                onChange={(e) => ingest({}, e.target.files?.[0])}
-              />
-            </label>
+          {role === "admin" && (
+            <>
+              <label>
+                Drop or choose PDF, TXT or MD · 1 MiB · 20 pages
+                <input
+                  type="file"
+                  disabled={busy}
+                  accept=".pdf,.txt,.md"
+                  onChange={(e) => {
+                    choose(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {pending && (
+                <div className="stack" key={pending.name}>
+                  <strong className="break-all">{pending.name}</strong>
+                  <p>
+                    Google Gemini processes the document text immediately, even
+                    before you share it. Check the file name and every page
+                    first.
+                  </p>
+                  <form
+                    className="stack"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!confirmed) return;
+                      ingest({ confirmed }, pending);
+                      choose(undefined);
+                    }}
+                  >
+                    <label className="flex items-start gap-2">
+                      <input
+                        style={{ width: "auto", marginTop: 4 }}
+                        type="checkbox"
+                        checked={confirmed}
+                        onChange={(e) => confirmFile(e.target.checked)}
+                        required
+                      />
+                      I confirm this file contains only fictional information
+                      and no personal or confidential details.
+                    </label>
+                    <div className="row">
+                      <Button disabled={busy || !confirmed} type="submit">
+                        Upload document
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => choose(undefined)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              )}
+            </>
           )}
           <p>
             {demo ? "Only supplied samples are allowed. " : ""}Searchable

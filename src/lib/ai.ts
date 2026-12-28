@@ -1,3 +1,4 @@
+import { checkPrivacy } from "./privacy";
 import { GoogleGenAI, type GenerateContentConfig } from "@google/genai";
 import { z } from "zod";
 import { chat, model, dims, Problem, enabled } from "./config";
@@ -30,6 +31,7 @@ export function providerError(e: unknown) {
   );
 }
 export async function embed(ctx: Context, text: string, doc = false) {
+  checkPrivacy(text);
   const ai = await budget(ctx);
   try {
     const result = await ai.models.embedContent({
@@ -54,6 +56,7 @@ export async function generate(
   options: GenerateContentConfig = {},
   write?: (s: string) => void,
 ) {
+  checkPrivacy(prompt);
   const ai = await budget(ctx, write ? 55000 : 25000);
   const req = {
     model: chat,

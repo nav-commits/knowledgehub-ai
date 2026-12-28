@@ -63,7 +63,7 @@ test("hosted login, upload, indexing, retrieval, citations and agent", async ({
   await page.getByLabel("Password").fill(process.env.TEST_PASSWORD!);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByText("Find a document").click();
-  const key = Date.now();
+  const key = crypto.randomUUID().slice(0, 8);
   await page.locator("input[type=file]").setInputFiles({
     name: key + ".txt",
     mimeType: "text/plain",
@@ -73,6 +73,8 @@ test("hosted login, upload, indexing, retrieval, citations and agent", async ({
         " must be reported to Security within 15 minutes. Create an urgent Security ticket.",
     ),
   });
+  await page.getByRole("checkbox", { name: /I confirm/ }).check();
+  await page.getByRole("button", { name: "Upload document" }).click();
   await expect(page.getByText(key + ".txt · Searchable")).toBeVisible();
   await page.getByText("Search inside documents", { exact: true }).click();
   await page.getByPlaceholder(/Find a policy/).fill("Lost laptop " + key);

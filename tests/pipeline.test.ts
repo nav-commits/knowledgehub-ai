@@ -73,3 +73,32 @@ test("provider fixtures exercise ingestion, RAG stream, workflow and human appro
     await db(id)("select * from items where state='Completed'"),
   ).toHaveLength(1);
 }, 45000);
+
+test("file confirmation and screening happen before storage", async () => {
+  const c = {
+    demo: false,
+    email: "",
+    id: crypto.randomUUID(),
+    signal: AbortSignal.timeout(10000),
+  };
+  const file = new File(["Sample handbook"], "sample.txt");
+  await expect(ingest(c, undefined, undefined, file)).rejects.toThrow(
+    /Confirm/,
+  );
+  await expect(
+    ingest({ ...c, demo: true }, undefined, undefined, file, true),
+  ).rejects.toThrow(/sample/);
+  await expect(
+    ingest(
+      c,
+      undefined,
+      undefined,
+      new File(
+        ["ordinary text ".repeat(120) + "employee@example.org"],
+        "sample.txt",
+      ),
+      true,
+    ),
+  ).rejects.toThrow(/email address/);
+  expect(await db(c.id)("select id from items")).toHaveLength(0);
+}, 30000);

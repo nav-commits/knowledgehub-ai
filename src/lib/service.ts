@@ -1,3 +1,4 @@
+import { checkPrivacy } from "./privacy";
 import { z } from "zod";
 import { auth, identity } from "./auth";
 import { db, lease, count } from "./db";
@@ -10,6 +11,7 @@ import { ask, search } from "./rag";
 import { workflow } from "./agent";
 import { explore } from "./mcp";
 const input = z.object({
+  confirmed: z.boolean().optional(),
   op: z.string().max(30),
   id: z.uuid().optional(),
   text: z.string().trim().min(1).max(900).optional(),
@@ -22,7 +24,7 @@ export async function handle(
   signal: AbortSignal,
   file?: File,
 ) {
-  const { op, id, text, sample, ticket } = input.parse(raw);
+  const { confirmed, op, id, text, sample, ticket } = input.parse(raw);
   if (op === "ingest" && id && (file || sample !== undefined))
     throw new Problem("Conflicting document sources.");
   if (["demo", "login", "register", "logout"].includes(op))
@@ -107,6 +109,11 @@ export async function handle(
       model,
     };
   }
+  if (text) checkPrivacy(text);
+  if (ticket) {
+    checkPrivacy(ticket.title);
+    checkPrivacy(ticket.description);
+  }
   if (op === "results")
     return db(template)(
       "select created,data->'result' as result from items where kind='evaluation' order by created desc limit 3",
@@ -164,7 +171,7 @@ export async function handle(
     );
   }
   try {
-    if (op === "ingest") return await ingest(c, id, sample, file);
+    if (op === "ingest") return await ingest(c, id, sample, file, confirmed);
     if (op === "delete" && id) {
       await remove(c, id);
       return {};

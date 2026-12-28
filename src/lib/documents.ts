@@ -1,3 +1,4 @@
+import { checkPrivacy } from "./privacy";
 import { hash, supabase } from "./auth";
 import { chunks } from "./chunk";
 import { embed, type Context } from "./ai";
@@ -6,6 +7,11 @@ import { get, update, add } from "./items";
 import { samples, type Item } from "./shared";
 import { Problem, safe, model } from "./config";
 const bucket = "hub-originals";
+function checkedPages(pages: string[]) {
+  const parts = chunks(pages);
+  checkPrivacy(pages.join(" "));
+  return parts;
+}
 async function extract(bytes: Uint8Array, name: string) {
   if (!bytes.length || bytes.length > 1048576)
     throw new Problem("Choose a nonempty file up to 1 MiB.");
@@ -16,7 +22,7 @@ async function extract(bytes: Uint8Array, name: string) {
     const pdf = await getDocumentProxy(bytes.slice());
     try {
       if (pdf.numPages > 20) throw new Problem("Maximum 20 pages.");
-      return chunks((await extractText(pdf, { mergePages: false })).text);
+      return checkedPages((await extractText(pdf, { mergePages: false })).text);
     } finally {
       await pdf.cleanup();
     }
@@ -24,7 +30,9 @@ async function extract(bytes: Uint8Array, name: string) {
   if (!/\.(txt|md)$/i.test(name) || bytes.includes(0))
     throw new Problem("Only PDF, UTF-8 TXT and Markdown are supported.");
   try {
-    return chunks([new TextDecoder("utf-8", { fatal: true }).decode(bytes)]);
+    return checkedPages([
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    ]);
   } catch (e) {
     if (e instanceof Problem) throw e;
     throw new Problem("Save as UTF-8 text.");
@@ -35,16 +43,24 @@ export async function ingest(
   id?: string,
   sample?: number,
   file?: File,
+  confirmed = false,
 ) {
+  if (file) {
+    if (c.demo) throw new Problem("Only supplied samples are allowed.", 403);
+    if (!confirmed)
+      throw new Problem(
+        "Confirm that the document contains only fictional information.",
+      );
+    checkPrivacy(file.name);
+  }
   const q = db(c.id);
   let doc = id ? await get(c.id, id, "document") : undefined;
   if (doc) sample = doc.data.sample;
   if (c.demo && sample === undefined)
     throw new Problem("Choose a supplied sample.");
   let path = doc?.data.path;
-  const storage =
-    sample === undefined ? (await supabase()).storage.from(bucket) : null;
-  if (path && storage) {
+  if (path && sample === undefined) {
+    const storage = (await supabase()).storage.from(bucket);
     const { data } = await storage.download(path);
     if (!data) throw new Problem("Original unavailable.");
     file = new File([data], doc!.title);
@@ -69,6 +85,8 @@ export async function ingest(
     if (existing.length)
       throw new Problem("Already added. Choose Refresh in Documents.");
     await count("docs:" + c.id, c.demo ? 10 : 20);
+    const storage =
+      sample === undefined ? (await supabase()).storage.from(bucket) : null;
     if (storage) {
       path = c.id + "/" + crypto.randomUUID();
       await q("insert into uploads(path) values($1)", [path]);

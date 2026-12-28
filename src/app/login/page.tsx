@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { useState, useEffect } from "react";
@@ -41,6 +42,18 @@ export default function Login() {
         })}
       >
         <Brand />
+        <small>
+          Use fictional workspace data only. Google Gemini processes questions
+          and document text.{" "}
+          <Link
+            className="underline"
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Privacy policy
+          </Link>
+        </small>
         <h1>{signup ? "Create account" : "Sign in"}</h1>
         {signup && (
           <p>

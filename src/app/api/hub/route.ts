@@ -19,9 +19,12 @@ export async function POST(req: Request) {
         (multipart ? 1100000 : 8000)
     )
       throw new Problem("Request too large.", 413);
-    const file = multipart ? (await req.formData()).get("file") : undefined;
+    const form = multipart ? await req.formData() : null;
+    const file = form?.get("file");
     const result = await handle(
-      multipart ? { op: "ingest" } : await req.json(),
+      form
+        ? { op: "ingest", confirmed: form.get("confirmed") === "true" }
+        : await req.json(),
       process.env.VERCEL
         ? req.headers.get("x-vercel-forwarded-for") || "unknown"
         : "local",

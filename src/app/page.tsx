@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Brand } from "@/components/brand";
 import {
   HomeSession,
@@ -92,7 +93,16 @@ export default function Home() {
           ))}
         </section>
         <footer id="technology" className="wrap">
-          KnowledgeHub AI · Use sample data only in the demo.
+          Use fictional data only. Google Gemini processes questions and
+          document text.{" "}
+          <Link
+            className="underline"
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Privacy policy
+          </Link>
         </footer>
       </main>
     </HomeSession>

@@ -4,7 +4,11 @@ export async function request<T>(
   file?: File,
 ): Promise<T> {
   const form = new FormData();
-  if (file) form.set("file", file);
+  if (file) {
+    form.set("file", file);
+    if ("confirmed" in fields && fields.confirmed === true)
+      form.set("confirmed", "true");
+  }
   const r = await fetch("/api/hub", {
     method: "POST",
     headers: file ? {} : { "Content-Type": "application/json" },

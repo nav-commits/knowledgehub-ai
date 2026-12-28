@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Profile, SignOut } from "@/components/account";
 import { useState, useEffect } from "react";
 import { Brand } from "@/components/brand";
@@ -254,12 +255,20 @@ export default function Workspace() {
             />
           </header>
           <div className="content stack">
-            {data.demo && (
-              <div className="warning">
-                2-hour demo · Use fictional examples only. Keep personal and
-                company details private.
-              </div>
-            )}
+            <div className="warning">
+              {data.demo && "2-hour demo · "}
+              <strong>Use fictional examples only.</strong> Keep personal and
+              company details private. Google Gemini processes questions and
+              document text.{" "}
+              <Link
+                className="underline"
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Privacy policy
+              </Link>
+            </div>
             {busy && (
               <div role="status">
                 <small>
