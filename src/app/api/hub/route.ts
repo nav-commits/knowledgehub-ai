@@ -1,5 +1,5 @@
 import { handle } from "@/lib/service";
-import { origin, Problem, safe } from "@/lib/config";
+import { origin, Problem, safe, serviceCode } from "@/lib/config";
 import { ZodError } from "zod";
 export const maxDuration = 120;
 export async function POST(req: Request) {
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     return Response.json(
-      { error: safe(e) },
+      { error: safe(e), code: serviceCode(e) },
       { status: e instanceof Problem ? e.status : 500 },
     );
   }

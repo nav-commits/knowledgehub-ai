@@ -52,3 +52,39 @@ export function requireRow<T>(row: T | undefined) {
     throw new Problem("Item missing, expired or already processed.", 404);
   return row;
 }
+
+// Only expose known error categories. Raw database errors may contain connection details.
+export function serviceCode(error: unknown) {
+  if (error instanceof Problem) return undefined;
+  const code = error instanceof Error && "code" in error ? error.code : null;
+  switch (code) {
+    case "ERR_INVALID_URL":
+      return "CONFIG_URL";
+    case "28P01":
+    case "28000":
+      return "DATABASE_LOGIN";
+    case "ENOTFOUND":
+    case "EAI_AGAIN":
+      return "DATABASE_HOST";
+    case "ECONNREFUSED":
+    case "ETIMEDOUT":
+    case "ECONNRESET":
+      return "DATABASE_CONNECTION";
+    case "ENOENT":
+      return "MISSING_FILE";
+    case "SELF_SIGNED_CERT_IN_CHAIN":
+    case "UNABLE_TO_VERIFY_LEAF_SIGNATURE":
+    case "UNABLE_TO_GET_ISSUER_CERT_LOCALLY":
+    case "ERR_TLS_CERT_ALTNAME_INVALID":
+      return "DATABASE_TLS";
+    case "42501":
+      return "DATABASE_ACCESS";
+    case "42P01":
+    case "3F000":
+      return "DATABASE_SCHEMA";
+    case "XX000":
+      return "DATABASE_POOLER";
+    default:
+      return "SERVICE_ERROR";
+  }
+}

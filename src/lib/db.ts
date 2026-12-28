@@ -37,7 +37,12 @@ export async function tx<T>(owner: string, work: (q: Query) => Promise<T>) {
     );
   if (!process.env.DATABASE_URL)
     throw new Problem("Database configuration required.");
-  const connection = new URL(process.env.DATABASE_URL);
+  const raw = process.env.DATABASE_URL.trim()
+    .replace(/^DATABASE_URL\s*=\s*/, "")
+    .replace(/^(['"])(.*)\1$/, "$2");
+  const connection = new URL(raw);
+  if (!["postgres:", "postgresql:"].includes(connection.protocol))
+    throw new Problem("Invalid database URL.", 503);
   if (connection.hostname.endsWith(".pooler.supabase.com")) {
     connection.searchParams.set("sslmode", "verify-full");
     connection.searchParams.set(
