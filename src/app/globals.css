@@ -183,7 +183,7 @@ footer strong {
   min-height: 100dvh;
   background: var(--bg);
 }
-.login form {
+.login > .panel {
   width: min(400px, 92vw);
   padding: 32px;
 }

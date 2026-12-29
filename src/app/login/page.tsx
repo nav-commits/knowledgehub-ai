@@ -27,6 +27,7 @@ export default function Login() {
   return (
     <main className="login">
       <form
+        method="post"
         className="panel stack"
         onSubmit={handleSubmit(async (values) => {
           try {
@@ -83,6 +84,11 @@ export default function Login() {
         <Button disabled={isSubmitting}>
           {isSubmitting ? "Please wait…" : signup ? "Register" : "Sign in"}
         </Button>
+        {!signup && (
+          <Link className="underline text-center" href="/forgot-password">
+            Forgot password?
+          </Link>
+        )}
         <p role="status">{note}</p>
         <Button
           type="button"

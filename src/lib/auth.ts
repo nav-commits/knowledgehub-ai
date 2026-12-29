@@ -6,7 +6,7 @@ import { db, count } from "./db";
 import { Problem, origin, local } from "./config";
 export const hash = (s: string | Uint8Array) =>
   createHash("sha256").update(s).digest("hex");
-export async function supabase() {
+export async function supabase(recovery = false) {
   const jar = await cookies();
   if (local)
     throw new Problem("Configure hosted Supabase to use email sign-in.");
@@ -14,16 +14,27 @@ export async function supabase() {
     z.url().parse(process.env.NEXT_PUBLIC_SUPABASE_URL),
     z.string().min(10).parse(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
     {
+      // Keep the reset verifier separate from sign-in. Never save a recovery session.
+      cookieOptions: recovery ? { name: "kh-recovery" } : undefined,
       cookies: {
-        getAll: () => jar.getAll(),
+        getAll: () =>
+          jar
+            .getAll()
+            .filter(
+              ({ name }) =>
+                !recovery || name.startsWith("kh-recovery-code-verifier"),
+            ),
         setAll: (list) => {
-          for (const { name, value, options } of list)
+          for (const { name, value, options } of list) {
+            if (recovery && !name.startsWith("kh-recovery-code-verifier"))
+              continue;
             jar.set(name, value, {
               ...options,
               httpOnly: true,
               secure: origin.startsWith("https"),
               sameSite: "lax",
             });
+          }
         },
       },
     },

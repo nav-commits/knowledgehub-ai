@@ -1,3 +1,4 @@
+import { passwordAction } from "./password";
 import { checkPrivacy } from "./privacy";
 import { z } from "zod";
 import { auth, identity } from "./auth";
@@ -27,6 +28,8 @@ export async function handle(
   const { confirmed, op, id, text, sample, ticket } = input.parse(raw);
   if (op === "ingest" && id && (file || sample !== undefined))
     throw new Problem("Conflicting document sources.");
+  if (["forgot", "resetPassword", "changePassword"].includes(op))
+    return passwordAction(op, raw, ip);
   if (["demo", "login", "register", "logout"].includes(op))
     return auth(op, raw, ip);
   if (op === "session") {

@@ -38,3 +38,17 @@ update hub.members set role='admin' where id='YOUR_USER_UID' returning email,rol
 ```
 
 Keep email confirmation enabled. Additional confirmed accounts start pending. For testing, use separate addresses or create confirmed users in Supabase Authentication. Approve them in Settings → Employee access. Check that a shared document appears for approved employees and a private one stays hidden. Disable the test user and refresh their workspace to check access.
+
+### Password recovery
+
+In Supabase Authentication → URL Configuration, set Site URL to your HTTPS production origin. Add the exact production URL ending in `/reset-password` to Redirect URLs. For local development, add the matching local URL separately. Keep the signup confirmation template separate.
+
+With Supabase's default reset email, start at **Sign in → Forgot password?** and open the newest email in the same browser profile. The server keeps the recovery verifier in a separate HTTP-only cookie. The page removes the code from the address bar after loading. Refreshing the form requires reopening the link or requesting another.
+
+For cross-device recovery or emails sent from the dashboard, set the **Reset Password** email template to the following after configuring Site URL. The app verifies the recovery token only when the user submits a new password.
+
+```html
+<a href="{{ .SiteURL }}/reset-password#token_hash={{ .TokenHash }}">Reset password</a>
+```
+
+Signed-in users can use **Settings → Change password** with their current password. After an update, the app requests sign-out across devices. Existing access tokens can remain valid until expiry. Never paste a recovery link into chat or issue reports.

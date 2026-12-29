@@ -1,4 +1,5 @@
 "use client";
+import { PasswordForm } from "@/components/password-form";
 import Link from "next/link";
 import { Profile, SignOut } from "@/components/account";
 import { useState, useEffect } from "react";
@@ -315,6 +316,12 @@ export default function Workspace() {
                         ? "Administrator"
                         : "Employee"}
                   </p>
+                  {!data.demo && (
+                    <details>
+                      <summary>Change password</summary>
+                      <PasswordForm />
+                    </details>
+                  )}
                   {data.role === "admin" && (
                     <section className="stack">
                       <h2>Employee access</h2>

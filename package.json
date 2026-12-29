@@ -8,7 +8,7 @@
     "lint": "eslint src tests scripts",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run tests/unit.test.ts",
+    "test": "vitest run tests/unit.test.ts tests/password.test.ts",
     "test:integration": "vitest run --no-file-parallelism tests/integration.test.ts tests/pipeline.test.ts",
     "test:e2e": "playwright test",
     "seed": "tsx --env-file=.env.local scripts/live.ts seed",
