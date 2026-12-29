@@ -115,6 +115,43 @@ export async function auth(op: string, input: unknown, ip: string) {
           options: { emailRedirectTo: origin + "/auth/confirm" },
         })
       : await client.auth.signInWithPassword(creds);
+  if (error && op === "register") {
+    switch (error.code) {
+      case "user_already_exists":
+      case "email_exists":
+        return { confirm: true };
+      case "email_address_not_authorized":
+        throw new Problem(
+          "The email service cannot send confirmation links to this address. Ask the administrator to configure email delivery.",
+          403,
+        );
+      case "signup_disabled":
+      case "email_provider_disabled":
+        throw new Problem(
+          "Email registration is disabled. Contact the administrator.",
+          403,
+        );
+      case "weak_password":
+        throw new Problem(
+          "Choose a stronger password with a mix of letters, numbers and symbols.",
+          422,
+        );
+      case "email_address_invalid":
+        throw new Problem("Check your email address and try again.", 422);
+      case "over_email_send_rate_limit":
+      case "over_request_rate_limit":
+        throw new Problem(
+          "Too many sign-up or email requests. Wait before trying again.",
+          429,
+        );
+    }
+    if (error.status === 429)
+      throw new Problem("Too many requests. Please try again later.", 429);
+    throw new Problem(
+      "Registration is unavailable. Ask the administrator to check the sign-up logs.",
+      503,
+    );
+  }
   if (error)
     throw new Problem(
       "Authentication failed. Check your details and email confirmation.",

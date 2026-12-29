@@ -119,3 +119,36 @@ test("settings requires a signed-in user and the current password", async () => 
   );
   expect(requests).toContain("PUT user");
 });
+
+test.each([
+  ["email_address_not_authorized", 403, "email service"],
+  ["over_email_send_rate_limit", 429, "Too many"],
+  ["signup_disabled", 403, "disabled"],
+  ["weak_password", 422, "stronger"],
+  ["unexpected_failure", 503, "sign-up logs"],
+  ["user_already_exists", 200, ""],
+] as const)(
+  "handles signup code %s without exposing provider details",
+  async (code, status, message) => {
+    fixture();
+    vi.stubGlobal("fetch", async () =>
+      Response.json(
+        { code, msg: "private provider detail", error_code: code },
+        { status: 400, headers: { "x-supabase-api-version": "2024-01-01" } },
+      ),
+    );
+    const { auth } = await import("../src/lib/auth");
+    const result = auth(
+      "register",
+      { email: "fixture@example.org", password: crypto.randomUUID() },
+      "test",
+    );
+    if (status === 200)
+      await expect(result).resolves.toEqual({ confirm: true });
+    else
+      await expect(result).rejects.toMatchObject({
+        status,
+        message: expect.stringContaining(message),
+      });
+  },
+);

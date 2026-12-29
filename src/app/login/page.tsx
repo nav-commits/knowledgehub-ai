@@ -35,7 +35,10 @@ export default function Login() {
               signup ? "register" : "login",
               values,
             );
-            if (r.confirm) set("Check your inbox to confirm your email.");
+            if (r.confirm)
+              set(
+                "If your account is new, check your inbox and spam folder for a confirmation link. Already registered? Sign in instead.",
+              );
             else router.push("/workspace");
           } catch (e) {
             set((e as Error).message);
